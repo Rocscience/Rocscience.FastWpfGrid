@@ -301,11 +301,11 @@ namespace CodingConnected.FastWpfGrid
         {
             Vscroll.Margin = new Thickness
                 {
-                    Top = (HeaderHeight + FrozenHeight) / DpiDetector.DpiYKoef
+                    Top = (HeaderHeight + FrozenHeight) / _dpiYKoef
                 };
             Hscroll.Margin = new Thickness
                 {
-                    Left = (HeaderWidth + FrozenWidth) / DpiDetector.DpiXKoef
+                    Left = (HeaderWidth + FrozenWidth) / _dpiXKoef
                 };
         }
 

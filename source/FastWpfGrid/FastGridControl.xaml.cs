@@ -30,6 +30,8 @@ namespace CodingConnected.FastWpfGrid
         private int _rowHeightReserve = 5;
         //private Color _headerBackground = Color.FromRgb(0xDD, 0xDD, 0xDD);
         private WriteableBitmap _drawBuffer;
+        private double _dpiXKoef = DpiDetector.DpiXKoef;
+        private double _dpiYKoef = DpiDetector.DpiYKoef;
 
         private bool _isTransposed;
 
@@ -88,7 +90,7 @@ namespace CodingConnected.FastWpfGrid
             var key = Tuple.Create(isBold, isItalic);
             if (!_glyphFonts.ContainsKey(key))
             {
-                var font = LetterGlyphTool.GetFont(new PortableFontDesc(CellFontName, CellFontSize, isBold, isItalic, UseClearType));
+                var font = LetterGlyphTool.GetFont(new PortableFontDesc(CellFontName, CellFontSize, isBold, isItalic, UseClearType, _dpiXKoef, _dpiYKoef));
                 _glyphFonts[key] = font;
             }
             return _glyphFonts[key];
@@ -97,10 +99,6 @@ namespace CodingConnected.FastWpfGrid
         public void ClearCaches()
         {
             _glyphFonts.Clear();
-
-            // The shared font cache is keyed without DPI, so glyphs created before a DPI change must
-            // be dropped as well; otherwise the grid mixes old- and new-size glyphs.
-            LetterGlyphTool.ClearCache();
         }
 
         public int GetTextWidth(string text, bool isBold, bool isItalic)
@@ -488,10 +486,10 @@ namespace CodingConnected.FastWpfGrid
 
                 EdText.Margin = new Thickness
                     {
-                        Left = rect.Left / DpiDetector.DpiXKoef,
-                        Top = rect.Top / DpiDetector.DpiYKoef,
-                        Right = ImageGrid.ActualWidth - rect.Right / DpiDetector.DpiXKoef,
-                        Bottom = ImageGrid.ActualHeight - rect.Bottom / DpiDetector.DpiYKoef,
+                        Left = rect.Left / _dpiXKoef,
+                        Top = rect.Top / _dpiYKoef,
+                        Right = ImageGrid.ActualWidth - rect.Right / _dpiXKoef,
+                        Bottom = ImageGrid.ActualHeight - rect.Bottom / _dpiYKoef,
                     };
             }
         }
@@ -514,8 +512,8 @@ namespace CodingConnected.FastWpfGrid
 
             MenuSelection.Margin = new Thickness
             {
-                Left = left / DpiDetector.DpiXKoef,
-                Top = top / DpiDetector.DpiYKoef,
+                Left = left / _dpiXKoef,
+                Top = top / _dpiYKoef,
             };
         }
 
@@ -656,17 +654,22 @@ namespace CodingConnected.FastWpfGrid
             var wasEmpty = _drawBuffer == null;
             var width = (int) ImageGrid.ActualWidth - 2;
             var height = (int) ImageGrid.ActualHeight - 2;
-            var dpiChanged = UpdateDpiFromVisual();
+            var dpiChanged = UpdateDpiFromVisual(out var oldDpiX, out var oldDpiY);
+            if (dpiChanged)
+            {
+                _columnSizes.ScaleUserSizes(_dpiXKoef / oldDpiX);
+                _rowSizes.ScaleUserSizes(_dpiYKoef / oldDpiY);
+            }
             if (width > 0 && height > 0)
             {
                 // To avoid a blank frame while resizing, crop the current buffer and show it until the
                 // redraw (InvalidateAll below) completes. Never Freeze() the previous buffer: Freeze()
                 // disposes the native double-buffered bitmap and the object can never be locked again.
-                var pixelWidth = (int) Math.Ceiling(width*DpiDetector.DpiXKoef);
-                var pixelHeight = (int) Math.Ceiling(height*DpiDetector.DpiYKoef);
+                var pixelWidth = (int) Math.Ceiling(width * _dpiXKoef);
+                var pixelHeight = (int) Math.Ceiling(height * _dpiYKoef);
                 if (_drawBuffer == null || dpiChanged)
                 {
-                    _drawBuffer = BitmapFactory.New(pixelWidth, pixelHeight);
+                    _drawBuffer = BitmapFactory.New(pixelWidth, pixelHeight, _dpiXKoef * 96.0, _dpiYKoef * 96.0);
                 }
                 else
                 {
@@ -685,10 +688,13 @@ namespace CodingConnected.FastWpfGrid
                 RecalculateDefaultCellSize();
             }
 
-            if (wasEmpty && _drawBuffer != null)
+            if ((wasEmpty || dpiChanged) && _drawBuffer is not null)
             {
                 RecountColumnWidths();
                 RecountRowHeights();
+                SetScrollbarMargin();
+                AdjustInlineEditorPosition();
+                AdjustSelectionMenuPosition();
             }
             AdjustScrollbars();
             InvalidateAll();
@@ -697,10 +703,13 @@ namespace CodingConnected.FastWpfGrid
         protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
         {
             base.OnDpiChanged(oldDpi, newDpi);
-            if (!UpdateDpiFromVisual())
+            if (!ApplyDpiScale(newDpi.DpiScaleX, newDpi.DpiScaleY, out var previousDpiX, out var previousDpiY))
             {
                 return;
             }
+
+            _columnSizes.ScaleUserSizes(_dpiXKoef / previousDpiX);
+            _rowSizes.ScaleUserSizes(_dpiYKoef / previousDpiY);
 
             var width = (int)ImageGrid.ActualWidth - 2;
             var height = (int)ImageGrid.ActualHeight - 2;
@@ -708,16 +717,22 @@ namespace CodingConnected.FastWpfGrid
             {
                 _drawBuffer = null;
                 ApplyDrawBufferToImage(width, height);
+                RecalculateDefaultCellSize();
+                SetScrollbarMargin();
                 return;
             }
 
-            var pixelWidth = (int)Math.Ceiling(width * DpiDetector.DpiXKoef);
-            var pixelHeight = (int)Math.Ceiling(height * DpiDetector.DpiYKoef);
-            _drawBuffer = BitmapFactory.New(pixelWidth, pixelHeight);
+            var pixelWidth = (int)Math.Ceiling(width * _dpiXKoef);
+            var pixelHeight = (int)Math.Ceiling(height * _dpiYKoef);
+            _drawBuffer = BitmapFactory.New(pixelWidth, pixelHeight, _dpiXKoef * 96.0, _dpiYKoef * 96.0);
             ApplyDrawBufferToImage(width, height);
             RecalculateDefaultCellSize();
+            RecountColumnWidths();
+            RecountRowHeights();
             AdjustScrollbars();
             SetScrollbarMargin();
+            AdjustInlineEditorPosition();
+            AdjustSelectionMenuPosition();
             InvalidateAll();
         }
 
@@ -725,11 +740,39 @@ namespace CodingConnected.FastWpfGrid
         /// Picks up DPI changes (moving between monitors, RDP scaling changes). Returns true when the
         /// DPI changed, in which case the draw buffer must be recreated instead of cropped.
         /// </summary>
-        private bool UpdateDpiFromVisual()
+        private bool UpdateDpiFromVisual(out double oldDpiXKoef, out double oldDpiYKoef)
         {
-            if (PresentationSource.FromVisual(ImageGrid) == null) return false;
+            oldDpiXKoef = _dpiXKoef;
+            oldDpiYKoef = _dpiYKoef;
+            if (PresentationSource.FromVisual(ImageGrid) == null)
+            {
+                return false;
+            }
             var dpi = VisualTreeHelper.GetDpi(ImageGrid);
-            return DpiDetector.SetKoefs(dpi.DpiScaleX, dpi.DpiScaleY);
+            return ApplyDpiScale(dpi.DpiScaleX, dpi.DpiScaleY, out oldDpiXKoef, out oldDpiYKoef);
+        }
+
+        private bool ApplyDpiScale(double newDpiXKoef, double newDpiYKoef, out double oldDpiXKoef, out double oldDpiYKoef)
+        {
+            if (!(newDpiXKoef > 0))
+            {
+                newDpiXKoef = 1.0;
+            }
+            if (!(newDpiYKoef > 0))
+            {
+                newDpiYKoef = 1.0;
+            }
+
+            oldDpiXKoef = _dpiXKoef;
+            oldDpiYKoef = _dpiYKoef;
+            if (_dpiXKoef == newDpiXKoef && _dpiYKoef == newDpiYKoef)
+            {
+                return false;
+            }
+
+            _dpiXKoef = newDpiXKoef;
+            _dpiYKoef = newDpiYKoef;
+            return true;
         }
 
         private void ApplyDrawBufferToImage(int width, int height)
@@ -755,13 +798,19 @@ namespace CodingConnected.FastWpfGrid
                 return false;
             }
 
-            UpdateDpiFromVisual();
-            var pixelWidth = (int) Math.Ceiling(width*DpiDetector.DpiXKoef);
-            var pixelHeight = (int) Math.Ceiling(height*DpiDetector.DpiYKoef);
-            _drawBuffer = BitmapFactory.New(pixelWidth, pixelHeight);
+            if (UpdateDpiFromVisual(out var oldDpiX, out var oldDpiY))
+            {
+                _columnSizes.ScaleUserSizes(_dpiXKoef / oldDpiX);
+                _rowSizes.ScaleUserSizes(_dpiYKoef / oldDpiY);
+                RecalculateDefaultCellSize();
+            }
+            var pixelWidth = (int) Math.Ceiling(width * _dpiXKoef);
+            var pixelHeight = (int) Math.Ceiling(height * _dpiYKoef);
+            _drawBuffer = BitmapFactory.New(pixelWidth, pixelHeight, _dpiXKoef * 96.0, _dpiYKoef * 96.0);
             ApplyDrawBufferToImage(width, height);
             RecountColumnWidths();
             RecountRowHeights();
+            SetScrollbarMargin();
             AdjustScrollbars();
             return true;
         }

@@ -29,18 +29,31 @@ namespace System.Windows.Media.Imaging
 
         public static GrayScaleLetterGlyph CreateSpaceGlyph(GlyphTypeface glyphTypeface, double size)
         {
-            var spaceWidth = (int)Math.Ceiling(glyphTypeface.AdvanceWidths[glyphTypeface.CharacterToGlyphMap[' ']] * size);
+            return CreateSpaceGlyph(glyphTypeface, size, DpiDetector.DpiXKoef, DpiDetector.DpiYKoef);
+        }
+
+        public static GrayScaleLetterGlyph CreateSpaceGlyph(GlyphTypeface glyphTypeface, double size, double dpiXKoef, double dpiYKoef)
+        {
+            var spaceWidth = (int)Math.Ceiling(glyphTypeface.AdvanceWidths[glyphTypeface.CharacterToGlyphMap[' ']] * size * dpiXKoef);
             return new GrayScaleLetterGlyph
             {
                 Ch = ' ',
-                Height = (int)Math.Ceiling(glyphTypeface.Height * size),
+                Height = (int)Math.Ceiling(glyphTypeface.Height * size * dpiYKoef),
                 Width = spaceWidth,
             };
         }
 
         public static unsafe GrayScaleLetterGlyph CreateGlyph(Typeface typeface, GlyphTypeface glyphTypeface, double size, char ch)
         {
-            if (ch == ' ') return CreateSpaceGlyph(glyphTypeface, size);
+            return CreateGlyph(typeface, glyphTypeface, size, ch, DpiDetector.DpiXKoef, DpiDetector.DpiYKoef);
+        }
+
+        public static unsafe GrayScaleLetterGlyph CreateGlyph(Typeface typeface, GlyphTypeface glyphTypeface, double size, char ch, double dpiXKoef, double dpiYKoef)
+        {
+            if (ch == ' ')
+            {
+                return CreateSpaceGlyph(glyphTypeface, size, dpiXKoef, dpiYKoef);
+            }
 
             var text = new FormattedText("" + ch,
                                                    CultureInfo.InvariantCulture,
@@ -48,11 +61,14 @@ namespace System.Windows.Media.Imaging
                                                    typeface,
                                                    size,
                                                    Brushes.White,
-                                                   DpiDetector.DpiXKoef);
+                                                   dpiXKoef);
 
-            var width = (int)Math.Ceiling(DpiDetector.DpiXKoef * text.Width);
-            var height = (int)Math.Ceiling(DpiDetector.DpiYKoef * text.Height);
-            if (width == 0 || height == 0) return null;
+            var width = (int)Math.Ceiling(dpiXKoef * text.Width);
+            var height = (int)Math.Ceiling(dpiYKoef * text.Height);
+            if (width == 0 || height == 0)
+            {
+                return null;
+            }
 
             var drawingVisual = new DrawingVisual();
             var drawingContext = drawingVisual.RenderOpen();
@@ -60,7 +76,7 @@ namespace System.Windows.Media.Imaging
             drawingContext.DrawText(text, new Point(0, 0));
             drawingContext.Close();
 
-            var bmp = new RenderTargetBitmap(width, height, DpiDetector.DpiXKoef * 96, DpiDetector.DpiYKoef * 96, PixelFormats.Pbgra32);
+            var bmp = new RenderTargetBitmap(width, height, dpiXKoef * 96, dpiYKoef * 96, PixelFormats.Pbgra32);
             bmp.Render(drawingVisual);
 
             var res = new List<Item>();
