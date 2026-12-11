@@ -29,11 +29,12 @@ namespace System.Windows.Media.Imaging
 
         public static ClearTypeLetterGlyph CreateSpaceGlyph(GlyphTypeface glyphTypeface, double size)
         {
-            var spaceWidth = (int)Math.Ceiling(glyphTypeface.AdvanceWidths[glyphTypeface.CharacterToGlyphMap[' ']] * size);
+            // Advance widths are in DIPs. Letter bitmaps are in window-DPI pixels.
+            var spaceWidth = (int)Math.Ceiling(glyphTypeface.AdvanceWidths[glyphTypeface.CharacterToGlyphMap[' ']] * size * DpiDetector.DpiXKoef);
             return new ClearTypeLetterGlyph
             {
                 Ch = ' ',
-                Height = (int)Math.Ceiling(glyphTypeface.Height * size),
+                Height = (int)Math.Ceiling(glyphTypeface.Height * size * DpiDetector.DpiYKoef),
                 Width = spaceWidth,
             };
         }
@@ -48,6 +49,7 @@ namespace System.Windows.Media.Imaging
 
             using (var bmp1 = new Bitmap(1, 1, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
             {
+                MatchWindowDpi(bmp1);
                 using (var g = Graphics.FromImage(bmp1))
                 {
                     //var sizef = g.MeasureString("" + ch, font, new PointF(0, 0), StringFormat.GenericTypographic);
@@ -63,6 +65,7 @@ namespace System.Windows.Media.Imaging
 
             using (var bmp = new System.Drawing.Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
             {
+                MatchWindowDpi(bmp);
                 var fg2 = System.Drawing.Color.FromArgb(fontColor.A, fontColor.R, fontColor.G, fontColor.B);
                 var bg2 = System.Drawing.Color.FromArgb(bgColor.A, bgColor.R, bgColor.G, bgColor.B);
 
@@ -134,6 +137,17 @@ namespace System.Windows.Media.Imaging
                     //Instructions = res.ToArray(),
                     Items = res.ToArray(),
                 };
+        }
+
+        /// <summary>
+        /// A new GDI bitmap uses the primary monitor's DPI. The grid bitmap uses
+        /// <see cref="DpiDetector"/>, so draw ClearType at that same DPI.
+        /// </summary>
+        private static void MatchWindowDpi(Bitmap bitmap)
+        {
+            bitmap.SetResolution(
+                (float)(96.0 * DpiDetector.DpiXKoef),
+                (float)(96.0 * DpiDetector.DpiYKoef));
         }
     }
 }

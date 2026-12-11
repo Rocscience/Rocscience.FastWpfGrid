@@ -6,7 +6,7 @@
     <RootNamespace>System.Windows.Media.Imaging</RootNamespace>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <PackageId>Rocscience.WriteableBitmapEx.Wpf</PackageId>
-    <VersionPrefix>1.1.0</VersionPrefix>
+    <VersionPrefix>1.1.1</VersionPrefix>
     <Description>WriteableBitmapEx library for WPF. Forked from CodingConnected.FastWpfGrid (LGPL-2.1).</Description>
     <RepositoryUrl>https://github.com/Rocscience/Rocscience.FastWpfGrid</RepositoryUrl>
     <PackageLicenseExpression>LGPL-2.1-only</PackageLicenseExpression>
