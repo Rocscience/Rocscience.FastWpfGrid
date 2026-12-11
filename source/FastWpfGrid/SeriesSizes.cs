@@ -216,6 +216,21 @@ namespace CodingConnected.FastWpfGrid
             _userSizesByModelIndex.Clear();
         }
 
+        public void ScaleUserSizes(double factor)
+        {
+            if (!(factor > 0) || factor == 1.0)
+            {
+                return;
+            }
+            var keys = _userSizesByModelIndex.Keys.ToList();
+            foreach (var key in keys)
+            {
+                var scaled = Math.Max(1, (int)Math.Round(_userSizesByModelIndex[key] * factor));
+                _userSizesByModelIndex[key] = scaled;
+                _sizeOverridesByModelIndex[key] = scaled;
+            }
+        }
+
         public int GetScroll(int sourceScrollIndex, int targetScrollIndex)
         {
             if (sourceScrollIndex < targetScrollIndex)

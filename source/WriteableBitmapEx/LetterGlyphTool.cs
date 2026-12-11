@@ -256,6 +256,8 @@ namespace System.Windows.Media.Imaging
                 EmSize = typeface.EmSize,
                 Font = new Font(typeface.FontName, typeface.EmSize * 76.0f / 92.0f, fontFlags),
                 IsClearType = typeface.IsClearType,
+                DpiXKoef = typeface.DpiXKoef,
+                DpiYKoef = typeface.DpiYKoef,
             };
             font.Typeface.TryGetGlyphTypeface(out font.GlyphTypeface);
             lock (FontCache)
@@ -311,6 +313,8 @@ namespace System.Windows.Media.Imaging
         public GlyphTypeface GlyphTypeface;
         public System.Drawing.Font Font;
         public bool IsClearType;
+        public double DpiXKoef = 1.0;
+        public double DpiYKoef = 1.0;
 
         public GrayScaleLetterGlyph GetGrayScaleLetter(char ch)
         {
@@ -318,7 +322,7 @@ namespace System.Windows.Media.Imaging
             {
                 if (!Glyphs.ContainsKey(ch))
                 {
-                    Glyphs[ch] = GrayScaleLetterGlyph.CreateGlyph(Typeface, GlyphTypeface, EmSize, ch);
+                    Glyphs[ch] = GrayScaleLetterGlyph.CreateGlyph(Typeface, GlyphTypeface, EmSize, ch, DpiXKoef, DpiYKoef);
                 }
                 return Glyphs[ch];
             }
@@ -333,7 +337,7 @@ namespace System.Windows.Media.Imaging
 
                 if (!ColorGlyphs.TryGetValue(key, out glyph))
                 {
-                    glyph = ClearTypeLetterGlyph.CreateGlyph(GlyphTypeface, Font, EmSize, ch, fontColor, bgColor);
+                    glyph = ClearTypeLetterGlyph.CreateGlyph(GlyphTypeface, Font, EmSize, ch, fontColor, bgColor, DpiXKoef, DpiYKoef);
                     ColorGlyphs[key] = glyph;
                 }
                 return glyph;
@@ -385,6 +389,6 @@ namespace System.Windows.Media.Imaging
             return lines * TextHeight;
         }
 
-        public int TextHeight => (int)Math.Ceiling(GlyphTypeface.Height * EmSize * DpiDetector.DpiYKoef);
+        public int TextHeight => (int)Math.Ceiling(GlyphTypeface.Height * EmSize * DpiYKoef);
     }
 }

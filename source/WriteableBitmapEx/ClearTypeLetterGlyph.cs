@@ -29,12 +29,17 @@ namespace System.Windows.Media.Imaging
 
         public static ClearTypeLetterGlyph CreateSpaceGlyph(GlyphTypeface glyphTypeface, double size)
         {
+            return CreateSpaceGlyph(glyphTypeface, size, DpiDetector.DpiXKoef, DpiDetector.DpiYKoef);
+        }
+
+        public static ClearTypeLetterGlyph CreateSpaceGlyph(GlyphTypeface glyphTypeface, double size, double dpiXKoef, double dpiYKoef)
+        {
             // Advance widths are in DIPs. Letter bitmaps are in window-DPI pixels.
-            var spaceWidth = (int)Math.Ceiling(glyphTypeface.AdvanceWidths[glyphTypeface.CharacterToGlyphMap[' ']] * size * DpiDetector.DpiXKoef);
+            var spaceWidth = (int)Math.Ceiling(glyphTypeface.AdvanceWidths[glyphTypeface.CharacterToGlyphMap[' ']] * size * dpiXKoef);
             return new ClearTypeLetterGlyph
             {
                 Ch = ' ',
-                Height = (int)Math.Ceiling(glyphTypeface.Height * size * DpiDetector.DpiYKoef),
+                Height = (int)Math.Ceiling(glyphTypeface.Height * size * dpiYKoef),
                 Width = spaceWidth,
             };
         }
@@ -42,14 +47,22 @@ namespace System.Windows.Media.Imaging
 
         public static ClearTypeLetterGlyph CreateGlyph(GlyphTypeface glyphTypeface, System.Drawing.Font font, double size, char ch, Color fontColor, Color bgColor)
         {
-            if (ch == ' ') return CreateSpaceGlyph(glyphTypeface, size);
+            return CreateGlyph(glyphTypeface, font, size, ch, fontColor, bgColor, DpiDetector.DpiXKoef, DpiDetector.DpiYKoef);
+        }
+
+        public static ClearTypeLetterGlyph CreateGlyph(GlyphTypeface glyphTypeface, System.Drawing.Font font, double size, char ch, Color fontColor, Color bgColor, double dpiXKoef, double dpiYKoef)
+        {
+            if (ch == ' ')
+            {
+                return CreateSpaceGlyph(glyphTypeface, size, dpiXKoef, dpiYKoef);
+            }
 
             int width;
             int height;
 
             using (var bmp1 = new Bitmap(1, 1, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
             {
-                MatchWindowDpi(bmp1);
+                MatchWindowDpi(bmp1, dpiXKoef, dpiYKoef);
                 using (var g = Graphics.FromImage(bmp1))
                 {
                     //var sizef = g.MeasureString("" + ch, font, new PointF(0, 0), StringFormat.GenericTypographic);
@@ -59,13 +72,16 @@ namespace System.Windows.Media.Imaging
                 }
             }
 
-            if (width == 0 || height == 0) return null;
+            if (width == 0 || height == 0)
+            {
+                return null;
+            }
 
             var res = new List<Item>();
 
             using (var bmp = new System.Drawing.Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
             {
-                MatchWindowDpi(bmp);
+                MatchWindowDpi(bmp, dpiXKoef, dpiYKoef);
                 var fg2 = System.Drawing.Color.FromArgb(fontColor.A, fontColor.R, fontColor.G, fontColor.B);
                 var bg2 = System.Drawing.Color.FromArgb(bgColor.A, bgColor.R, bgColor.G, bgColor.B);
 
@@ -141,13 +157,13 @@ namespace System.Windows.Media.Imaging
 
         /// <summary>
         /// A new GDI bitmap uses the primary monitor's DPI. The grid bitmap uses
-        /// <see cref="DpiDetector"/>, so draw ClearType at that same DPI.
+        /// the window DPI, so draw ClearType at that same DPI.
         /// </summary>
-        private static void MatchWindowDpi(Bitmap bitmap)
+        private static void MatchWindowDpi(Bitmap bitmap, double dpiXKoef, double dpiYKoef)
         {
             bitmap.SetResolution(
-                (float)(96.0 * DpiDetector.DpiXKoef),
-                (float)(96.0 * DpiDetector.DpiYKoef));
+                (float)(96.0 * dpiXKoef),
+                (float)(96.0 * dpiYKoef));
         }
     }
 }

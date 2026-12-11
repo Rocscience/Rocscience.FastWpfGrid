@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- ClearType glyphs are rasterized at the window DPI from `DpiDetector`. GDI bitmaps were using the primary monitor DPI, so cell text was the wrong size when the window was on another monitor.
+- ClearType glyphs are rasterized at the window DPI. GDI bitmaps were using the primary monitor DPI, so cell text was the wrong size when the window was on another monitor.
+- GrayScale space glyphs now scale with DPI to match ClearType space glyphs.
+- Track DPI per `FastGridControl` instance and key `PortableFontDesc` / `LetterGlyphTool.FontCache` by DPI so multiple grids across monitors or in the same window no longer overwrite each other's DPI state or skip `OnDpiChanged`.
+- `OnDpiChanged` now recalculates cell sizes when a grid is collapsed/zero-sized (e.g. on an inactive tab), recounts column widths and flexible row heights on DPI changes, and rescales user-dragged column widths proportionally.
+- `WriteableBitmapExtensions.Crop` preserves the source bitmap's DPI.
+- Bumped `Rocscience.FastWpfGrid` to `1.1.1` alongside `Rocscience.WriteableBitmapEx.Wpf`.
 
 ## [1.1.0] - 2026-11-12
 

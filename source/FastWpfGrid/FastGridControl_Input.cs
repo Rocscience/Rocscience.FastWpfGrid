@@ -70,8 +70,8 @@ namespace CodingConnected.FastWpfGrid
             _showCellEditorIfMouseUp = FastGridCellAddress.Empty;
 
             var pt = e.GetPosition(Image);
-            pt.X *= DpiDetector.DpiXKoef;
-            pt.Y *= DpiDetector.DpiYKoef;
+            pt.X *= _dpiXKoef;
+            pt.Y *= _dpiYKoef;
             var cell = GetCellAddress(pt);
 
             var currentRegion = CurrentCellActiveRegions.FirstOrDefault(x => x.Rect.Contains(pt));
@@ -326,8 +326,8 @@ namespace CodingConnected.FastWpfGrid
             }
 
             var pt = e.GetPosition(Image);
-            pt.X *= DpiDetector.DpiXKoef;
-            pt.Y *= DpiDetector.DpiYKoef;
+            pt.X *= _dpiXKoef;
+            pt.Y *= _dpiYKoef;
             var cell = GetCellAddress(pt);
 
             if (cell == _showCellEditorIfMouseUp)
@@ -347,8 +347,8 @@ namespace CodingConnected.FastWpfGrid
             base.OnMouseRightButtonDown(e);
 
             var pt = e.GetPosition(Image);
-            pt.X *= DpiDetector.DpiXKoef;
-            pt.Y *= DpiDetector.DpiYKoef;
+            pt.X *= _dpiXKoef;
+            pt.Y *= _dpiYKoef;
             var cell = GetCellAddress(pt);
 
             if (!_selectedCells.Contains(cell))
@@ -581,8 +581,8 @@ namespace CodingConnected.FastWpfGrid
                 _mouseIsBehindTop = pt.Y < 0;
                 _mouseIsBehindBottom = pt.Y > Image.ActualHeight;
 
-                pt.X *= DpiDetector.DpiXKoef;
-                pt.Y *= DpiDetector.DpiYKoef;
+                pt.X *= _dpiXKoef;
+                pt.Y *= _dpiYKoef;
                 _mouseCursorPoint = pt;
                 var cell = GetCellAddress(pt);
                 _mouseMoveRow = GetSeriesIndexOnPosition(pt.Y, HeaderHeight, _rowSizes, FirstVisibleRowScrollIndex);

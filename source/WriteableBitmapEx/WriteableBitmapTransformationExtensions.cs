@@ -96,7 +96,11 @@ namespace System.Windows.Media.Imaging
                 var srcWidth = srcContext.Width;
                 var srcHeight = srcContext.Height;
 
+#if WPF
+				var result = BitmapFactory.New(width, height, bmp.DpiX, bmp.DpiY);
+#else
 				var result = BitmapFactory.New(width, height);
+#endif
 				
 				if (x < 0) 
 					x = 0;

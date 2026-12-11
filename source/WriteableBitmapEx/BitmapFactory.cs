@@ -44,11 +44,38 @@ namespace System.Windows.Media.Imaging
 #if SILVERLIGHT
          return new WriteableBitmap(pixelWidth, pixelHeight);
 #elif WPF
-            return new WriteableBitmap(pixelWidth, pixelHeight, DpiDetector.DpiXKoef * 96.0, DpiDetector.DpiYKoef * 96.0, PixelFormats.Pbgra32, null);
+            return New(pixelWidth, pixelHeight, DpiDetector.DpiXKoef * 96.0, DpiDetector.DpiYKoef * 96.0);
 #elif NETFX_CORE
          return new WriteableBitmap(pixelWidth, pixelHeight);
 #endif
         }
+
+#if WPF
+        /// <summary>
+        /// Creates a new WriteableBitmap of the specified width, height, and DPI.
+        /// </summary>
+        public static WriteableBitmap New(int pixelWidth, int pixelHeight, double dpiX, double dpiY)
+        {
+            if (pixelHeight < 1)
+            {
+                pixelHeight = 1;
+            }
+            if (pixelWidth < 1)
+            {
+                pixelWidth = 1;
+            }
+            if (!(dpiX > 0))
+            {
+                dpiX = 96.0;
+            }
+            if (!(dpiY > 0))
+            {
+                dpiY = 96.0;
+            }
+
+            return new WriteableBitmap(pixelWidth, pixelHeight, dpiX, dpiY, PixelFormats.Pbgra32, null);
+        }
+#endif
 
 #if WPF
         /// <summary>
